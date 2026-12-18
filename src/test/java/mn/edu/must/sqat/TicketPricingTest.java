@@ -126,4 +126,44 @@ class TicketPricingTest {
     void finalPriceInvalidAgeThrows() {
         assertThrows(IllegalArgumentException.class, () -> tp.finalPrice(-1, false, 1));
     }
+
+    // ---- PR #2: спецификацийн шинж чанарын (invariant) тестүүд — бүх хүчинтэй насаар ----
+
+    @ParameterizedTest(name = "weekend = {0}")
+    @ValueSource(booleans = {false, true})
+    @DisplayName("finalPrice: аль ч хүчинтэй оролтод үнэ сөрөг биш")
+    void finalPriceNeverNegative(boolean weekend) {
+        for (int age = 0; age <= 120; age++) {
+            for (int group = 1; group <= 12; group++) {
+                assertTrue(tp.finalPrice(age, weekend, group) >= 0, "age=" + age + ", group=" + group);
+            }
+        }
+    }
+
+    @ParameterizedTest(name = "weekend = {0}")
+    @ValueSource(booleans = {false, true})
+    @DisplayName("finalPrice: бүлгийн хөнгөлөлт үнийг хэзээ ч өсгөхгүй")
+    void groupDiscountNeverIncreasesPrice(boolean weekend) {
+        for (int age = 0; age <= 120; age++) {
+            int single = tp.finalPrice(age, weekend, 1);
+            int group = tp.finalPrice(age, weekend, 10);
+            assertTrue(group <= single, "age=" + age);
+        }
+    }
+
+    @Test
+    @DisplayName("finalPrice: амралтын өдөр ажлын өдрөөс хэзээ ч хямд биш")
+    void weekendNeverCheaperThanWeekday() {
+        for (int age = 0; age <= 120; age++) {
+            assertTrue(tp.finalPrice(age, true, 1) >= tp.finalPrice(age, false, 1), "age=" + age);
+        }
+    }
+
+    @Test
+    @DisplayName("finalPrice: 10 ба түүнээс дээш бүлэгт хөнгөлөлт ижил")
+    void discountSameForAnyLargeGroup() {
+        for (int age = 0; age <= 120; age++) {
+            assertEquals(tp.finalPrice(age, true, 10), tp.finalPrice(age, true, 50), "age=" + age);
+        }
+    }
 }
